@@ -208,6 +208,10 @@ public:
   void caress();  // tocar al bicho
   void eggTap();  // tocar el huevo: 3 toques y eclosiona
   void newEgg();   // empezar de cero con un inicial aleatorio
+  // Caja: un hueco por especie (1..151)
+  void boxPut();
+  bool boxTake(int16_t dex);
+  int boxLevel(int16_t dex);
   void release();  // soltar (pulsacion larga + confirmar)
   void syncClock(uint32_t nowEpoch);  // aplica el tiempo transcurrido apagado
   void setClock(uint32_t nowEpoch);   // fija la hora sin aplicar progresion

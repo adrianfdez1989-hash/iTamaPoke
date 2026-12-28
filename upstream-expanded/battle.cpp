@@ -245,7 +245,7 @@ int16_t pickWildSpecies(uint8_t roll, uint8_t phase) {
 
   auto fill = [&](uint8_t rarity, bool prefer) {
     count = 0;
-    for (int16_t dex = 1; dex <= DEX_COUNT; dex++) {
+    for (int16_t dex = 1; dex <= 151; dex++) {  // solo 1a gen
       const DexEntry &entry = DEX_TBL[dex];
       if (entry.rarity != rarity) continue;
       if (prefer && !wildTypePreferred(entry.type1, entry.type2, phase)) continue;
