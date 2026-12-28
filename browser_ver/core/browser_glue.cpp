@@ -344,6 +344,13 @@ const char *tp_release_question() {
 EMSCRIPTEN_KEEPALIVE const char *tp_yes_text() { return T(S_YES); }
 EMSCRIPTEN_KEEPALIVE const char *tp_no_text() { return T(S_NO); }
 EMSCRIPTEN_KEEPALIVE void tp_release() { gPet.release(); }
+EMSCRIPTEN_KEEPALIVE int tp_box_level(int dex) { return gPet.boxLevel((int16_t)dex); }
+EMSCRIPTEN_KEEPALIVE int tp_box_take(int dex) { return gPet.boxTake((int16_t)dex) ? 1 : 0; }
+EMSCRIPTEN_KEEPALIVE int tp_box_store() {
+  if (gPet.isEgg() || gPet.ceremony != CER_NONE) return 0;
+  gPet.newEgg();  // newEgg mete al actual en la caja
+  return 1;
+}
 
 // --- Ball minigame ---------------------------------------------------
 //
