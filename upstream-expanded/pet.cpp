@@ -237,7 +237,7 @@ void Pet::flushSave() {
 // quedan miembros sin registrar en la linea evolutiva de esta base?
 bool Pet::lineHasUnregistered(int16_t base) const {
   int16_t cur = base;
-  for (int guard = 0; cur >= 1 && cur <= DEX_COUNT && guard < 6; guard++) {
+  for (int guard = 0; cur >= 1 && cur <= 151 && guard < 6; guard++) {
     if (!isRegistered(cur)) return true;
     if (cur == DEX_EEVEE) {
       for (int16_t b = 134; b <= 136; b++)
@@ -256,9 +256,10 @@ uint8_t Pet::eggRarity() const {
 // elige la especie del huevo: tirada de rareza (mejorada por una despedida
 // completa, castigada por una escapada) y sesgo hacia lineas incompletas
 int16_t Pet::pickEggSpecies() {
+  static const int16_t INICIALES[3] = {1, 4, 7};
   // primera partida: inicial clasico
   if (registeredCount() == 0) {
-    return CLASSIC_DEX[random(NUM_CLASSIC_DEX)];
+    return INICIALES[random(3)];
   }
 
   uint8_t tier = R_COMUN;
@@ -277,7 +278,7 @@ int16_t Pet::pickEggSpecies() {
     for (int t = tier; t >= R_COMUN; t--) {
       int16_t cand[80];
       int n = 0;
-      for (int16_t d = 1; d <= DEX_COUNT && n < 80; d++) {
+      for (int16_t d = 1; d <= 151 && n < 80; d++) {
         if (DEX_TBL[d].rarity != t) continue;
         if (pass == 0 && !lineHasUnregistered(d)) continue;
         cand[n++] = d;
@@ -285,7 +286,7 @@ int16_t Pet::pickEggSpecies() {
       if (n > 0) return cand[random(n)];
     }
   }
-  return CLASSIC_DEX[random(NUM_CLASSIC_DEX)];  // inalcanzable, por si acaso
+  return INICIALES[random(3)];  // inalcanzable, por si acaso
 }
 
 void Pet::registerSpecies(int16_t dex) {
@@ -583,12 +584,13 @@ bool Pet::tryRespectCatchWild(int16_t wildDex, uint8_t wildLevel, uint8_t petLev
 // despedida la dispara el usuario con el boton (no salta sola, para que la vea)
 bool Pet::canFarewellNow() const {
   return !isEgg() && !sleeping && ceremony == CER_NONE &&
-         DEX_TBL[speciesId].evolvesTo == 0 && ageMinutes >= FAREWELL_AGE_MIN;
+         (DEX_TBL[speciesId].evolvesTo == 0 || DEX_TBL[speciesId].evolvesTo > 151) && ageMinutes >= FAREWELL_AGE_MIN;
 }
 
 // abandono total durante 1h: lista para escaparse. La dispara el usuario con el
 // boton (final triste); cuidarla un solo tick la salva (neglectTicks se resetea)
 bool Pet::canRunawayNow() const {
+  return false;  // huida desactivada
   return !isEgg() && !sleeping && ceremony == CER_NONE && neglectTicks >= RUNAWAY_TICKS;
 }
 
@@ -622,6 +624,7 @@ void Pet::release() {
 }
 
 void Pet::hatch() {
+  if (eggTarget > 151) eggTarget = pickEggSpecies();  // huevo antiguo
   speciesId = eggTarget;
   shiny = eggShiny;
   // genes del individuo: 90-110% por stat (cada crianza es unica)
@@ -651,7 +654,7 @@ bool Pet::evolutionUnlocked() const {
   if (isEgg() || ceremony != CER_NONE) return false;
   if (speciesId < 1 || speciesId > DEX_COUNT) return false;
   const DexEntry &d = DEX_TBL[speciesId];
-  if (d.evolvesTo == 0) return false;
+  if (d.evolvesTo == 0 || d.evolvesTo > 151) return false;  // solo 1a gen
   uint16_t need = (uint16_t)d.evolveLevel + careMistakes;
   if (need > 100) need = 100;
   return level() >= (uint8_t)need;
