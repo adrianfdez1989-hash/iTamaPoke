@@ -17,7 +17,63 @@ void Pet::begin() {
   lastTick = millis();
 }
 
+struct BoxMon {
+  uint32_t age;
+  uint16_t medals;
+  uint8_t gatk, gdef, gspe, tatk, tdef, tspe, bond, mist, shiny, berry;
+  char nick[24];
+};
+
+static const char *boxKey(int16_t dex) {
+  static char k[8];
+  snprintf(k, sizeof(k), "bx%d", (int)dex);
+  return k;
+}
+
+void Pet::boxPut() {
+  if (speciesId < 1 || speciesId > 151) return;
+  BoxMon old = {};
+  // si ya hay uno de la misma especie, se queda el de mayor nivel
+  if (prefs.getBytes(boxKey(speciesId), &old, sizeof(old)) == sizeof(old) && old.age > ageMinutes) return;
+  BoxMon m = {};
+  m.age = ageMinutes; m.medals = medals;
+  m.gatk = geneAtk; m.gdef = geneDef; m.gspe = geneSpe;
+  m.tatk = trAtk; m.tdef = trDef; m.tspe = trSpe;
+  m.bond = bond; m.mist = careMistakes; m.shiny = shiny; m.berry = berryKnown;
+  memcpy(m.nick, nick, sizeof(m.nick));
+  prefs.putBytes(boxKey(speciesId), &m, sizeof(m));
+}
+
+int Pet::boxLevel(int16_t dex) {
+  BoxMon m = {};
+  if (prefs.getBytes(boxKey(dex), &m, sizeof(m)) != sizeof(m)) return 0;
+  uint32_t lv = 1UL + m.age / MINUTES_PER_LEVEL;
+  return lv > 100 ? 100 : (int)lv;
+}
+
+bool Pet::boxTake(int16_t dex) {
+  if (ceremony != CER_NONE || dex < 1 || dex > 151) return false;
+  BoxMon m = {};
+  if (prefs.getBytes(boxKey(dex), &m, sizeof(m)) != sizeof(m)) return false;
+  BoxMon empty = {};
+  prefs.putBytes(boxKey(dex), &empty, 1);  // hueco vacio
+  boxPut();  // el que tenias fuera entra en la caja
+  speciesId = dex; prevSpeciesId = -1; starterPick = false;
+  ageMinutes = m.age; medals = m.medals; newMedal = 0;
+  geneAtk = m.gatk; geneDef = m.gdef; geneSpe = m.gspe;
+  trAtk = m.tatk; trDef = m.tdef; trSpe = m.tspe;
+  bond = m.bond; careMistakes = m.mist; shiny = m.shiny; berryKnown = m.berry;
+  memcpy(nick, m.nick, sizeof(nick));
+  fullness = joy = energy = 80; hygiene = 100; poops = 0; weight = 0;
+  sleeping = false; neglectTicks = 0; mistakeCooldown = 0; bondToday = 0;
+  lastPetInteractMinute = 0; evoDeclinedLv = 0; evoDeclinedAge = 0; farDeclinedAge = 0;
+  dailyGoalDay = 0;
+  save();
+  return true;
+}
+
 void Pet::newEgg() {
+  boxPut();  // nunca se pierde: despedirse o liberar tambien lo guarda
   ceremony = CER_NONE;
   ceremonyUntil = 0;
   neglectTicks = 0;
