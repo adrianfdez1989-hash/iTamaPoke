@@ -65,6 +65,7 @@
   <button id="saveExport" class="tool" type="button">Save file…</button>
   <button id="saveImport" class="tool" type="button">Load save…</button>
   <button id="gameReset" class="tool danger" type="button">Reset game…</button>
+  <button id="boxOpen" class="tool" type="button" style="grid-column: 1 / -1">Caja Pokémon</button>
 </div>
 <input id="spriteInput" type="file" accept=".bin" multiple>
 <input id="dexEntryInput" type="file" accept=".txt" multiple>
@@ -102,6 +103,33 @@ window.addEventListener("unhandledrejection", (e) => {
 <script src="expedition.js"></script>
 <script src="ceremony.js"></script>
 <script src="main.js"></script>
+<div id="box" style="display:none;position:fixed;inset:0;overflow:auto;background:#10131a;padding:40px 12px;z-index:9;text-align:center"></div>
+<script>
+{
+  const box = document.getElementById("box");
+  const add = (text, onClick) => {
+    const b = document.createElement("button");
+    b.className = "tool";
+    b.textContent = text;
+    b.style.cssText = "display:block;width:100%;margin:0 0 8px;font-size:16px;padding:14px";
+    b.onclick = onClick;
+    box.appendChild(b);
+  };
+  const done = async () => { box.style.display = "none"; await saveNow(Module); };
+  document.getElementById("boxOpen").addEventListener("click", () => {
+    if (!Module) return;
+    box.innerHTML = "";
+    add("Cerrar", () => { box.style.display = "none"; });
+    add("Guardar el actual y sacar un huevo", () => { if (Module._tp_box_store()) done(); });
+    for (let d = 1; d <= 151; d++) {
+      const lv = Module._tp_box_level(d);
+      if (lv) add("Sacar " + Module.ccall("tp_dex_name", "string", ["number"], [d]) + " · Nv." + lv,
+                  () => { if (Module._tp_box_take(d)) done(); });
+    }
+    box.style.display = "block";
+  });
+}
+</script>
 <script>
 // Offline install (see sw.js). Only registers on https:// or localhost --
 // the browser refuses it anywhere else, and a plain dev server is fine
