@@ -44,6 +44,12 @@ void Pet::boxPut() {
   prefs.putBytes(boxKey(speciesId), &m, sizeof(m));
 }
 
+void Pet::boxDrop(int16_t dex) {
+  if (dex < 1 || dex > 151) return;
+  uint8_t empty = 0;
+  prefs.putBytes(boxKey(dex), &empty, 1);  // hueco vacio
+}
+
 int Pet::boxLevel(int16_t dex) {
   BoxMon m = {};
   if (prefs.getBytes(boxKey(dex), &m, sizeof(m)) != sizeof(m)) return 0;
