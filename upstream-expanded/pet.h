@@ -210,6 +210,7 @@ public:
   void newEgg();   // empezar de cero con un inicial aleatorio
   // Caja: un hueco por especie (1..151)
   void boxPut();
+  void boxCatch(int16_t dex, uint8_t lvl);  // capturado en batalla
   bool boxTake(int16_t dex);
   int boxLevel(int16_t dex);
   void release();  // soltar (pulsacion larga + confirmar)

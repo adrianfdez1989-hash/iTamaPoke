@@ -72,6 +72,19 @@ bool Pet::boxTake(int16_t dex) {
   return true;
 }
 
+void Pet::boxCatch(int16_t dex, uint8_t lvl) {
+  if (dex < 1 || dex > 151) return;
+  if (lvl < 1) lvl = 1;
+  if (lvl > 100) lvl = 100;
+  if (boxLevel(dex) >= lvl) return;  // ya hay uno igual o mejor
+  BoxMon m = {};
+  m.age = (uint32_t)(lvl - 1) * MINUTES_PER_LEVEL;
+  m.gatk = 90 + random(21);
+  m.gdef = 90 + random(21);
+  m.gspe = 90 + random(21);
+  prefs.putBytes(boxKey(dex), &m, sizeof(m));
+}
+
 void Pet::newEgg() {
   boxPut();  // nunca se pierde: despedirse o liberar tambien lo guarda
   ceremony = CER_NONE;
@@ -617,6 +630,7 @@ bool Pet::tryCatchWild(int16_t wildDex, uint8_t wildLevel, uint8_t petLevel, boo
   if (chance == 0) return false;
   if ((luckRoll % 100) < chance) {
     registerCaught(wildDex);
+    boxCatch(wildDex, wildLevel);
     joy = clamp100((int)joy + 4);
     addBond(1);
     save();
@@ -630,6 +644,7 @@ bool Pet::tryRespectCatchWild(int16_t wildDex, uint8_t wildLevel, uint8_t petLev
   if (chance == 0) return false;
   if ((luckRoll % 100) < chance) {
     registerCaught(wildDex);
+    boxCatch(wildDex, wildLevel);
     save();
     return true;
   }
@@ -1431,6 +1446,11 @@ void Pet::load() {
   prefs.getString("nick", nick, sizeof(nick));
   // siembra: la mascota actual cuenta como criada (guardados antiguos)
   if (speciesId >= 1) registerSpecies(speciesId);
+  if (!prefs.getBool("bxmig", false)) {  // capturas de antes: a la caja en Nv.5
+    for (int16_t d = 1; d <= 151; d++)
+      if (isCaught(d) && d != speciesId) boxCatch(d, 5);
+    prefs.putBool("bxmig", true);
+  }
   ceremony = CER_NONE;
   ceremonyUntil = 0;
   if (!isEgg() && pendingCeremony >= CER_FAREWELL && pendingCeremony <= CER_RELEASE) {
