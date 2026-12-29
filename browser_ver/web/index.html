@@ -123,8 +123,21 @@ window.addEventListener("unhandledrejection", (e) => {
     add("Guardar el actual y sacar un huevo", () => { if (Module._tp_box_store()) done(); });
     for (let d = 1; d <= 151; d++) {
       const lv = Module._tp_box_level(d);
-      if (lv) add("Sacar " + Module.ccall("tp_dex_name", "string", ["number"], [d]) + " · Nv." + lv,
-                  () => { if (Module._tp_box_take(d)) done(); });
+      if (!lv) continue;
+      const name = Module.ccall("tp_dex_name", "string", ["number"], [d]);
+      add("Sacar " + name + " · Nv." + lv, () => { if (Module._tp_box_take(d)) done(); });
+      const take = box.lastChild;
+      take.style.marginBottom = "2px";
+      let sure = false;
+      add("Liberar " + name, async () => {
+        const drop = take.nextSibling;
+        if (!sure) { sure = true; drop.textContent = "¿Seguro? Toca otra vez para liberar"; return; }
+        Module._tp_box_drop(d);
+        take.remove(); drop.remove();
+        await saveNow(Module);
+      });
+      box.lastChild.classList.add("danger");
+      box.lastChild.style.cssText += ";font-size:13px;padding:8px;margin-bottom:18px";
     }
     box.style.display = "block";
   });
